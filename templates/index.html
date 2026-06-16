@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Course Scheduler — MIP Solver</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #05101f;
+      --surface-0:   #070e1c;
+      --surface-1:   #0a1628;
+      --surface-2:   #0f1f38;
+      --surface-3:   #162542;
+      --accent:      #f59e0b;
+      --accent-lt:   #fcd34d;
+      --accent-dim:  rgba(245,158,11,.12);
+      --accent-glow: rgba(245,158,11,.25);
+      --blue:        #3b82f6;
+      --blue-lt:     #60a5fa;
+      --blue-dim:    rgba(59,130,246,.15);
+      --green:       #22c55e;
+      --green-dim:   rgba(34,197,94,.12);
+      --red:         #ef4444;
+      --red-dim:     rgba(239,68,68,.12);
+      --amber:       #f59e0b;
+      --amber-dim:   rgba(245,158,11,.12);
+      --text:        #e2e8f0;
+      --text-muted:  #94a3b8;
+      --text-dim:    #4f6179;
+      --border:      rgba(255,255,255,.06);
+      --border-soft: rgba(255,255,255,.04);
+      --border-acc:  rgba(245,158,11,.3);
+      --log-bg:      #040810;
+      --log-text:    #b0c4de;
+      --log-blue:    #60a5fa;
+      --log-green:   #4ade80;
+      --yr1: #D9F0FF; --yr2: #D9FFD9; --yr3: #FFF5CC;
+      --yr4: #FFE0CC; --yr5: #EDD9FF;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    /* ── SCROLLBARS ── */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,.18); }
+
+    /* ── HEADER ── */
+    header {
+      height: 62px;
+      display: flex;
+      align-items: center;
+      gap: 0;
+      padding: 0;
+      background: var(--surface-0);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 1px 24px rgba(0,0,0,.6);
+      flex-shrink: 0;
+      position: relative;
+    }
+    header::after {
+      content: '';
+      position: absolute;
+      bottom: -1px; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent) 0%, var(--blue) 60%, transparent 100%);
+    }
+    .hdr-logo {
+      width: 62px; height: 62px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #1a2d4a, #0f1f38);
+      border-right: 1px solid var(--border);
+    }
+    .hdr-logo-mark {
+      font-size: 11px; font-weight: 800; letter-spacing: .5px;
+      color: var(--accent); line-height: 1;
+      padding: 6px 7px; border: 1.5px solid var(--border-acc);
+      border-radius: 6px; background: var(--accent-dim);
+    }
+    .hdr-text { padding: 0 20px; flex: 1; }
+    header h1 {
+      font-size: 16px; font-weight: 700; color: var(--text);
+      letter-spacing: -.3px; line-height: 1.2;
+    }
+    header p { font-size: 11px; color: var(--text-dim); margin-top: 2px; font-weight: 400; }
+    .hdr-right {
+      padding: 0 22px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .hdr-status {
+      display: flex; align-items: center; gap: 7px;
+      font-size: 11px; font-weight: 600; color: var(--text-muted);
+    }
+    .hdr-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--text-dim);
+      transition: background .3s;
+    }
+    .hdr-dot.running {
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+      animation: pulse 1.2s infinite;
+    }
+    .hdr-dot.done  { background: var(--blue-lt); box-shadow: 0 0 6px var(--blue); }
+    .hdr-dot.error { background: var(--red); box-shadow: 0 0 6px var(--red); }
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.4; } }
+
+    /* ── LAYOUT ── */
+    .layout {
+      display: flex;
+      height: calc(100vh - 62px);
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      width: 300px;
+      min-width: 260px;
+      background: var(--surface-1);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 12px;
+      transition: border-color .2s;
+    }
+    .sidebar-card:hover { border-color: rgba(255,255,255,.1); }
+
+    .sec-title {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      color: var(--accent);
+      margin-bottom: 10px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .sec-title::before {
+      content: '';
+      display: inline-block; width: 12px; height: 2px;
+      background: var(--accent); border-radius: 1px;
+    }
+
+    /* Upload zone */
+    .upload-zone {
+      border: 1.5px dashed rgba(255,255,255,.12);
+      border-radius: 8px;
+      padding: 16px 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+      background: var(--surface-1);
+    }
+    .upload-zone:hover, .upload-zone.drag {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+    .upload-zone input { display: none; }
+    .upload-zone .u-icon { font-size: 24px; margin-bottom: 6px; }
+    .upload-zone p { font-size: 10.5px; color: var(--text-muted); line-height: 1.5; }
+    .upload-zone p strong { color: var(--text); }
+    .file-name { margin-top: 7px; font-size: 10.5px; color: var(--accent-lt); font-weight: 600; }
+
+    /* Weight sliders */
+    .w-row { margin-bottom: 10px; }
+    .w-meta { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+    .w-key  { font-size: 11px; font-weight: 700; color: var(--text); }
+    .w-desc { font-size: 9.5px; color: var(--text-dim); max-width: 160px; text-align: right; line-height: 1.3; }
+    .w-slider { display: flex; align-items: center; gap: 8px; }
+    .w-slider input[type=range] {
+      flex: 1; height: 3px; cursor: pointer; accent-color: var(--accent);
+      border-radius: 2px;
+    }
+    .w-val {
+      width: 28px; text-align: right; font-size: 13px;
+      font-weight: 700; color: var(--accent-lt); font-variant-numeric: tabular-nums;
+    }
+
+    /* Time limit & settings */
+    .settings-row { display: flex; align-items: center; gap: 10px; }
+    .settings-row label { font-size: 10.5px; color: var(--text-muted); }
+    .settings-row input[type=number] {
+      width: 80px; background: var(--surface-1); border: 1px solid var(--border);
+      border-radius: 6px; color: var(--text); padding: 6px 9px;
+      font-size: 13px; font-weight: 600; font-family: "JetBrains Mono", monospace;
+      transition: border-color .15s;
+    }
+    .settings-row input[type=number]:focus {
+      outline: none; border-color: var(--accent); background: var(--accent-dim);
+    }
+
+    .btn-clear-file {
+      width: 100%; margin-top: 8px; padding: 6px;
+      border-radius: 6px; font-size: 10.5px; font-weight: 600;
+      cursor: pointer; background: transparent;
+      border: 1px solid rgba(239,68,68,.3); color: var(--red);
+      transition: all .15s;
+    }
+    .btn-clear-file:hover { background: var(--red-dim); border-color: var(--red); }
+
+    .btn-reset {
+      font-size: 9.5px; font-weight: 700; padding: 3px 9px;
+      border-radius: 5px; cursor: pointer;
+      background: transparent; border: 1px solid var(--border);
+      color: var(--text-dim); transition: all .15s;
+    }
+    .btn-reset:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+
+    .btn-solve {
+      width: 100%; padding: 12px; border: none; border-radius: 9px; cursor: pointer;
+      background: linear-gradient(135deg, #d97706, #f59e0b 50%, #fbbf24);
+      color: #0c1a00; font-weight: 800; font-size: 13.5px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: opacity .2s, transform .1s, box-shadow .2s;
+      margin-top: 4px;
+      box-shadow: 0 0 0 rgba(245,158,11,0);
+      letter-spacing: .2px;
+    }
+    .btn-solve:hover  { opacity: .92; box-shadow: 0 4px 20px rgba(245,158,11,.35); }
+    .btn-solve:active { transform: scale(.98); }
+    .btn-solve:disabled { opacity: .35; cursor: not-allowed; box-shadow: none; }
+
+    /* ── MAIN AREA ── */
+    .main-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+    .log-panel {
+      height: 220px; min-height: 36px; flex-shrink: 0; display: flex;
+      flex-direction: column; background: var(--log-bg);
+      border-bottom: 1px solid var(--border); overflow: hidden;
+    }
+    .log-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 14px; background: rgba(7,14,28,.9);
+      border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .log-head-left { display: flex; align-items: center; gap: 8px; }
+    .log-head-title {
+      font-size: 9.5px; font-weight: 700; color: var(--text-dim);
+      text-transform: uppercase; letter-spacing: 1px;
+    }
+    .log-badge {
+      font-size: 9px; padding: 2px 8px; border-radius: 20px;
+      font-weight: 700; font-family: "JetBrains Mono", monospace;
+    }
+    .badge-idle    { background: rgba(255,255,255,.06); color: var(--text-dim); }
+    .badge-running { background: var(--green-dim); color: var(--log-green); }
+    .badge-done    { background: var(--blue-dim); color: var(--log-blue); }
+    .badge-error   { background: var(--red-dim); color: var(--red); }
+
+    .log-body {
+      flex: 1; overflow-y: auto; padding: 8px 14px;
+      font-family: "JetBrains Mono", "SF Mono", "Fira Code", monospace;
+      font-size: 11px; line-height: 1.7;
+    }
+    .ll      { color: var(--log-text); white-space: pre-wrap; word-break: break-all; }
+    .ll.sys  { color: var(--log-blue); }
+    .ll.ok   { color: var(--log-green); }
+    .ll.warn { color: #fbbf24; }
+    .ll.err  { color: var(--red); }
+
+    .results-pane {
+      flex: 1; overflow: auto; padding: 18px 20px;
+      background: var(--surface-0);
+    }
+
+    .placeholder {
+      height: 100%; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      color: var(--text-dim); font-size: 13px; gap: 12px;
+    }
+    .placeholder .p-icon { font-size: 44px; opacity: .6; }
+    .placeholder p { font-size: 12px; color: var(--text-dim); }
+
+    .res-head {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 14px;
+    }
+    .res-title { font-size: 14px; font-weight: 700; color: var(--text); }
+    .res-sub   { font-size: 10.5px; color: var(--text-muted); margin-top: 3px; }
+    .obj-badge {
+      background: var(--blue-dim); border: 1px solid rgba(96,165,250,.3);
+      color: var(--log-blue); padding: 5px 14px; border-radius: 20px;
+      font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+      font-family: "JetBrains Mono", monospace;
+    }
+    .dl-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn-dl {
+      padding: 5px 12px; border-radius: 6px; font-size: 10.5px; font-weight: 700;
+      cursor: pointer; border: 1px solid; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 4px;
+      transition: all .15s;
+    }
+    .btn-xl { background: var(--green-dim); border-color: rgba(34,197,94,.35); color: var(--green); }
+    .btn-xl:hover { background: rgba(34,197,94,.2); }
+    .btn-pd { background: var(--red-dim); border-color: rgba(239,68,68,.35); color: var(--red); }
+    .btn-pd:hover { background: rgba(239,68,68,.2); }
+    .btn-undo {
+      padding: 5px 12px; border-radius: 6px; font-size: 10.5px; font-weight: 700;
+      cursor: pointer; border: 1px solid var(--border); background: transparent;
+      color: var(--text-muted); transition: all .15s;
+    }
+    .btn-undo:hover { border-color: var(--accent-lt); color: var(--accent-lt); background: var(--accent-dim); }
+    .btn-undo:disabled { opacity: .3; cursor: not-allowed; }
+
+    .legend { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .leg-item { display: flex; align-items: center; gap: 5px; font-size: 9.5px; color: var(--text-muted); }
+    .leg-dot  { width: 11px; height: 11px; border-radius: 3px; border: 1px solid rgba(0,0,0,.15); }
+
+    /* ── TABS ── */
+    .tabs-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-bottom: 10px; }
+    .tab {
+      padding: 4px 12px; border-radius: 20px; font-size: 10.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border);
+      background: transparent; color: var(--text-muted); transition: all .15s;
+    }
+    .tab.active { background: var(--surface-3); color: var(--text); border-color: rgba(255,255,255,.12); }
+    .tab:hover:not(.active) { border-color: rgba(255,255,255,.1); color: var(--text); }
+
+    .tab-sep { color: var(--border); font-size: 16px; margin: 0 4px; user-select: none; }
+
+    /* ── INSTRUCTOR DROPDOWN ── */
+    .instr-dropdown-wrap { position: relative; display: inline-block; }
+    .instr-dropdown-btn {
+      padding: 4px 12px; border-radius: 20px; font-size: 10.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid var(--border);
+      background: transparent; color: var(--text-muted);
+      display: inline-flex; align-items: center; gap: 6px; transition: all .15s;
+    }
+    .instr-dropdown-btn:hover { border-color: var(--blue-lt); color: var(--blue-lt); }
+    .instr-dropdown-btn.active { background: var(--blue-dim); color: var(--blue-lt); border-color: rgba(96,165,250,.3); }
+    .instr-dropdown-menu {
+      display: none; position: absolute; top: calc(100% + 5px); left: 0; z-index: 200;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px;
+      box-shadow: 0 12px 36px rgba(0,0,0,.6); min-width: 140px;
+      max-height: 260px; overflow-y: auto; padding: 4px;
+    }
+    .instr-dropdown-menu.open { display: block; }
+    .instr-menu-item {
+      display: block; width: 100%; padding: 6px 12px; border-radius: 5px; border: none;
+      background: transparent; color: var(--text); font-size: 10.5px; font-weight: 600;
+      text-align: left; cursor: pointer; transition: background .1s;
+    }
+    .instr-menu-item:hover { background: var(--surface-3); }
+    .instr-menu-item.selected { background: var(--blue-dim); color: var(--blue-lt); }
+    .instr-menu-divider { height: 1px; background: var(--border); margin: 4px 2px; }
+
+    /* ── SCHEDULE TABLE ── */
+    .tbl-wrap {
+      overflow-x: auto; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,.08);
+      box-shadow: 0 4px 24px rgba(0,0,0,.4);
+    }
+    .sched-tbl {
+      border-collapse: collapse; min-width: 820px; width: 100%;
+      background: #fff; font-size: 10.5px;
+    }
+    .sched-tbl th {
+      background: #1a3a5c; color: #e8f0f8; padding: 7px 5px;
+      text-align: center; font-size: 9.5px; font-weight: 700;
+      white-space: nowrap; border: 1px solid #142f4e;
+      letter-spacing: .3px;
+    }
+    .sched-tbl .day-th {
+      background: #0f2640; color: #a8c4e0; font-weight: 700;
+      padding: 7px; text-align: center; width: 38px;
+      border: 1px solid #0a1e33;
+    }
+    .sched-tbl td {
+      padding: 3px; border: 1px solid #e8edf5; vertical-align: top;
+      min-width: 82px; background: #f9fafb;
+      transition: background .12s;
+    }
+    .sched-tbl td.drag-over {
+      background: #dbeafe !important;
+      outline: 2px dashed #3b82f6;
+      outline-offset: -2px;
+    }
+
+    /* ── CHIPS ── */
+    .chip {
+      display: block; padding: 2px 5px; border-radius: 4px;
+      font-size: 9.5px; font-weight: 700; color: #1a1a1a;
+      margin: 1px 0; text-align: center;
+      border: 1px solid rgba(0,0,0,.12);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      transition: opacity .12s;
+    }
+    .chip.draggable { cursor: grab; user-select: none; }
+    .chip.draggable:hover { filter: brightness(1.05); }
+    .chip.draggable:active { cursor: grabbing; }
+    .chip.dragging { opacity: 0.3; }
+    .chip.chip-cont { cursor: default; border-style: dashed; opacity: 0.82; }
+
+    /* ── VIOLATIONS PANEL ── */
+    .viol-panel { margin-top: 12px; border-radius: 10px; overflow: hidden; font-size: 11.5px; }
+    .viol-panel.ok  { border: 1px solid rgba(34,197,94,.25); }
+    .viol-panel.err { border: 1px solid rgba(239,68,68,.25); }
+    .viol-head {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 14px; font-size: 11.5px; font-weight: 700; letter-spacing: .2px;
+    }
+    .viol-panel.ok  .viol-head { background: rgba(34,197,94,.08); color: var(--green); }
+    .viol-panel.err .viol-head { background: rgba(239,68,68,.08); color: var(--red); }
+    .viol-count-badge {
+      margin-left: auto; font-size: 9.5px; font-weight: 700;
+      padding: 1px 8px; border-radius: 10px;
+    }
+    .viol-panel.err .viol-count-badge { background: rgba(239,68,68,.25); color: var(--red); }
+    .viol-panel.ok  .viol-count-badge { background: var(--green-dim); color: var(--green); }
+    .viol-list { background: rgba(5,16,31,.6); padding: 4px 8px 8px; }
+    .viol-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 7px 8px; margin-top: 4px; border-radius: 7px;
+      background: rgba(15,31,56,.7); border-left: 3px solid var(--red);
+      color: var(--text); line-height: 1.5;
+    }
+    .viol-icon { font-size: 12px; flex-shrink: 0; margin-top: 1px; }
+    .viol-body { flex: 1; }
+    .viol-type {
+      font-size: 9.5px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .7px; color: var(--red); display: block; margin-bottom: 2px;
+    }
+    .viol-msg { font-size: 11px; color: var(--text-muted); }
+    .viol-penalty { font-size: 9.5px; color: var(--text-dim); margin-top: 2px; font-family: "JetBrains Mono", monospace; }
+
+    /* Reward panel */
+    .viol-panel.reward { border: 1px solid rgba(34,197,94,.25); }
+    .viol-panel.reward .viol-head { background: rgba(34,197,94,.07); color: var(--green); }
+    .viol-panel.reward .viol-count-badge { background: var(--green-dim); color: var(--green); }
+    .viol-item.reward { border-left-color: var(--green); }
+    .viol-type.reward { color: var(--green); }
+
+    /* Objective summary row */
+    .obj-summary {
+      margin-top: 8px; padding: 7px 14px; border-radius: 7px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      font-size: 10.5px; color: var(--text-muted);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .obj-summary strong {
+      font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums;
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    /* Soft violations */
+    .viol-panel.soft { border: 1px solid rgba(245,158,11,.25); }
+    .viol-panel.soft .viol-head { background: rgba(245,158,11,.07); color: var(--amber); }
+    .viol-panel.soft .viol-count-badge { background: var(--amber-dim); color: var(--amber); }
+    .viol-item.soft { border-left-color: var(--amber); }
+    .viol-type.soft { color: var(--amber); }
+
+    /* ── LOG COLLAPSE / RESIZE ── */
+    .log-panel { transition: height .2s ease; }
+    .log-panel.collapsed { height: 36px !important; overflow: hidden; }
+    .log-collapse-btn {
+      background: transparent; border: none; cursor: pointer;
+      color: var(--text-dim); font-size: 11px; padding: 2px 6px;
+      border-radius: 4px; transition: color .15s; line-height: 1;
+    }
+    .log-collapse-btn:hover { color: var(--accent-lt); }
+    .log-resizer {
+      height: 5px; flex-shrink: 0; cursor: ns-resize;
+      background: transparent; border-top: 1px solid var(--border);
+      transition: background .15s;
+    }
+    .log-resizer:hover { background: var(--accent); }
+
+    /* ── WEIGHT NUMBER INPUT ── */
+    .w-num {
+      width: 44px; background: var(--surface-1); border: 1px solid var(--border);
+      border-radius: 5px; color: var(--accent-lt); padding: 2px 4px;
+      font-size: 12px; font-weight: 700; text-align: center;
+      font-variant-numeric: tabular-nums; flex-shrink: 0;
+      font-family: "JetBrains Mono", monospace;
+    }
+    .w-num:focus { outline: none; border-color: var(--accent); background: var(--accent-dim); }
+    .w-num::-webkit-inner-spin-button,
+    .w-num::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .w-num[type=number] { -moz-appearance: textfield; }
+
+    /* ── FULL-SCREEN OVERLAY ── */
+    @keyframes fsFadeIn { from { opacity:0; } to { opacity:1; } }
+    #fsOverlay {
+      display: none; position: fixed; inset: 0; z-index: 2000;
+      background: var(--bg);
+      flex-direction: column;
+      animation: fsFadeIn .15s ease;
+    }
+    #fsOverlay.open { display: flex; }
+    .fs-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 20px; flex-shrink: 0;
+      background: var(--surface-0);
+      border-bottom: 1px solid var(--border);
+      position: relative;
+    }
+    .fs-head::after {
+      content: '';
+      position: absolute; bottom: -1px; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent) 0%, var(--blue) 60%, transparent 100%);
+    }
+    .fs-head-left { display: flex; align-items: center; gap: 12px; }
+    .fs-title { font-size: 13px; font-weight: 700; color: var(--text); }
+    .fs-hint  { font-size: 9.5px; color: var(--text-dim); }
+    .fs-close-btn {
+      padding: 5px 14px; border-radius: 6px; font-size: 11.5px; font-weight: 700;
+      cursor: pointer; border: 1px solid rgba(239,68,68,.3);
+      background: transparent; color: var(--red); transition: all .15s;
+    }
+    .fs-close-btn:hover { background: var(--red-dim); border-color: var(--red); }
+    .fs-body { flex: 1; overflow: auto; padding: 16px 22px; }
+    .fs-tabbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+
+    /* ── TOAST ── */
+    @keyframes slideUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+    .toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: rgba(239,68,68,.12); color: var(--red);
+      padding: 10px 16px; border-radius: 9px; font-size: 12px;
+      border: 1px solid rgba(239,68,68,.3); z-index: 9999;
+      animation: slideUp .2s ease; max-width: 340px;
+      backdrop-filter: blur(10px);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="hdr-logo">
+    <div class="hdr-logo-mark">MIP</div>
+  </div>
+  <div class="hdr-text">
+    <h1>Course Scheduler</h1>
+    <p>MIP Optimizer · Upload data, adjust weights, view results live</p>
+  </div>
+  <div class="hdr-right">
+    <div class="hdr-status" id="hdrStatus">
+      <span class="hdr-dot" id="hdrDot"></span>
+      <span id="hdrStatusText">Idle</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar">
+
+    <div class="sidebar-card">
+      <div class="sec-title">Input Data</div>
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="excelFile" accept=".xlsx,.xls">
+        <div class="u-icon">📊</div>
+        <p>Click or drag & drop<br><strong>Course_Schedule.xlsx</strong></p>
+        <div class="file-name" id="fileName">Using default file</div>
+      </div>
+      <button class="btn-clear-file" id="clearFile" style="display:none">✕ Dosyayı kaldır</button>
+    </div>
+
+    <div class="sidebar-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div class="sec-title" style="margin-bottom:0">Penalty Weights</div>
+        <button class="btn-reset" id="resetWeights">↺ Reset</button>
+      </div>
+      <div id="weightsGrid"></div>
+    </div>
+
+    <div class="sidebar-card">
+      <div class="sec-title">Solver Settings</div>
+      <div class="settings-row">
+        <input type="number" id="timeLimit" value="300" min="30" max="86400" step="30">
+        <label>Time limit (seconds)</label>
+      </div>
+    </div>
+
+    <button class="btn-solve" id="solveBtn">
+      <span>▶</span> Run Solver
+    </button>
+
+  </aside>
+
+  <!-- ── MAIN AREA ── -->
+  <div class="main-area">
+
+    <div class="log-panel" id="logPanel">
+      <div class="log-head">
+        <div class="log-head-left">
+          <span class="log-head-title">Solver Log</span>
+          <span class="log-badge badge-idle" id="logBadge">Idle</span>
+        </div>
+        <button class="log-collapse-btn" id="logCollapseBtn" title="Küçült / Büyüt">▲</button>
+      </div>
+      <div class="log-body" id="logBody">
+        <div class="ll sys">Ready. Configure parameters and click "Run Solver".</div>
+      </div>
+    </div>
+    <div class="log-resizer" id="logResizer"></div>
+
+    <div class="results-pane" id="resultsPane">
+      <div class="placeholder" id="placeholder">
+        <div class="p-icon">📅</div>
+        <p>Schedule will appear here after solving.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── FULL-SCREEN OVERLAY ── -->
+<div id="fsOverlay">
+  <div class="fs-head">
+    <div class="fs-head-left">
+      <span class="fs-title">📅 Schedule — Full Screen</span>
+      <span class="fs-hint">Sürükle &amp; bırak aktif · Esc ile kapat</span>
+    </div>
+    <button class="fs-close-btn" id="fsCloseBtn">✕ Kapat</button>
+  </div>
+  <div class="fs-body" id="fsBody"></div>
+</div>
+
+<script>
+  /* ── Constants ── */
+  const WEIGHTS = [
+    { key:"W1", label:"Consecutive Year Overlap",  min:0,   max:10, step:1, def:4  },
+    { key:"W2", label:"Monday Late-Start",          min:0,   max:10, step:1, def:3  },
+    { key:"W3", label:"Friday Late-Start",          min:0,   max:10, step:1, def:3  },
+    { key:"W4", label:"Friday Prayer Penalty",      min:0,   max:10, step:1, def:4  },
+    { key:"W5", label:"Back-to-Back Penalty",       min:0,   max:10, step:1, def:2  },
+    { key:"W6", label:"Senior Day Limit",           min:0,   max:10, step:1, def:2  },
+    { key:"W7", label:"Instructor Day Spread",      min:0,   max:10, step:1, def:1  },
+    { key:"W8", label:"Prereq Overlap Reward ★",   min:-10, max:0,  step:1, def:-4 },
+  ];
+
+  const YR_COLOR = { 1:"#D9F0FF", 2:"#D9FFD9", 3:"#FFF5CC", 4:"#FFE0CC", 5:"#EDD9FF" };
+  const YR_LABEL = { 1:"Year 1",  2:"Year 2",  3:"Year 3",  4:"Year 4",  5:"Graduate" };
+  const DAYS     = ["M","T","W","Th","F"];
+  const DAY_IDX  = {"M":0, "T":1, "W":2, "Th":3, "F":4};
+  const PREREQ_PAIRS = [
+    ["MATH201.01","IE202"],["MATH201.01","IE310"],["MATH201.01","IE312"],
+    ["MATH201.04","IE202"],["MATH201.04","IE310"],["MATH201.04","IE312"],
+    ["IE202","IE310"],["IE202","IE312"],["IE310","IE312"],
+    ["IE255","IE306"],["IE255","IE312"],["IE255","IE423"],
+  ];
+
+  /* ── Mutable state ── */
+  let scheduleData       = [];   // live (editable) copy of schedule
+  let originalSchedule   = [];   // snapshot of solver output for reset
+  let courseInfoMap      = {};   // course id → course object
+  let activeYearFilter   = null; // null = All, number = year
+  let activeInstrFilter  = null; // null = All, string = instructor code
+  let draggedIdx         = null; // index into scheduleData of dragged entry
+  let solverObj          = 0;   // objective value from solver (for delta display)
+
+  /* ── Build weight sliders ── */
+  const wg = document.getElementById("weightsGrid");
+  for (const w of WEIGHTS) {
+    const div = document.createElement("div");
+    div.className = "w-row";
+    div.innerHTML = `
+      <div class="w-meta">
+        <span class="w-key">${w.key}</span>
+        <span class="w-desc">${w.label}</span>
+      </div>
+      <div class="w-slider">
+        <input type="range"  id="sl_${w.key}" min="${w.min}" max="${w.max}" step="${w.step}" value="${w.def}">
+        <input type="number" id="vl_${w.key}" class="w-num" min="${w.min}" max="${w.max}" step="${w.step}" value="${w.def}">
+      </div>`;
+    wg.appendChild(div);
+    const sl = document.getElementById(`sl_${w.key}`);
+    const vl = document.getElementById(`vl_${w.key}`);
+    sl.addEventListener("input", () => { vl.value = sl.value; });
+    vl.addEventListener("keydown", e => {
+      const allowed = ["Backspace","Delete","Tab","Enter","Escape","ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"];
+      if (allowed.includes(e.key)) return;
+      if (e.key === "-" && w.min < 0 && vl.selectionStart === 0 && !vl.value.includes("-")) return;
+      if (!/^\d$/.test(e.key)) e.preventDefault();
+    });
+    vl.addEventListener("input", () => {
+      const v = Math.max(w.min, Math.min(w.max, parseFloat(vl.value) || 0));
+      sl.value = v;
+    });
+    vl.addEventListener("change", () => {
+      const v = Math.max(w.min, Math.min(w.max, parseFloat(vl.value) || 0));
+      vl.value = v; sl.value = v;
+    });
+  }
+
+  document.getElementById("resetWeights").addEventListener("click", () => {
+    for (const w of WEIGHTS) {
+      document.getElementById(`sl_${w.key}`).value = w.def;
+      document.getElementById(`vl_${w.key}`).value = w.def;
+    }
+  });
+
+  /* ── Upload zone ── */
+  const zone      = document.getElementById("uploadZone");
+  const fileInput = document.getElementById("excelFile");
+  const fileName  = document.getElementById("fileName");
+
+  zone.addEventListener("click", () => fileInput.click());
+  zone.addEventListener("dragover",  e => { e.preventDefault(); zone.classList.add("drag"); });
+  zone.addEventListener("dragleave", () => zone.classList.remove("drag"));
+  zone.addEventListener("drop", e => {
+    e.preventDefault(); zone.classList.remove("drag");
+    if (e.dataTransfer.files[0]) {
+      fileInput.files = e.dataTransfer.files;
+      fileName.textContent = e.dataTransfer.files[0].name;
+      document.getElementById("clearFile").style.display = "block";
+    }
+  });
+  fileInput.addEventListener("change", () => {
+    if (fileInput.files[0]) {
+      fileName.textContent = fileInput.files[0].name;
+      document.getElementById("clearFile").style.display = "block";
+    }
+  });
+  document.getElementById("clearFile").addEventListener("click", () => {
+    fileInput.value = "";
+    fileName.textContent = "Using default file";
+    document.getElementById("clearFile").style.display = "none";
+  });
+
+  /* ── Log helpers ── */
+  const logBody  = document.getElementById("logBody");
+  const logBadge = document.getElementById("logBadge");
+
+  function addLog(text, cls = "") {
+    const d = document.createElement("div");
+    d.className = "ll" + (cls ? " " + cls : "");
+    d.textContent = text;
+    logBody.appendChild(d);
+    logBody.scrollTop = logBody.scrollHeight;
+  }
+  function clearLog() { logBody.innerHTML = ""; }
+
+  function classify(line) {
+    if (/[⚠]|warning/i.test(line)) return "warn";
+    if (/error|infeasible/i.test(line)) return "err";
+    if (/done|written|objective|✓/i.test(line)) return "ok";
+    if (/^\[|^={3}/.test(line)) return "sys";
+    return "";
+  }
+
+  const hdrDot        = document.getElementById("hdrDot");
+  const hdrStatusText = document.getElementById("hdrStatusText");
+
+  function setBadge(s) {
+    const MAP = { idle:"Idle", running:"Running…", done:"Done", error:"Error" };
+    logBadge.textContent = MAP[s] || s;
+    logBadge.className   = `log-badge badge-${s}`;
+    hdrDot.className     = `hdr-dot ${s === "idle" ? "" : s}`;
+    hdrStatusText.textContent = MAP[s] || s;
+  }
+
+  /* ── Solve ── */
+  const solveBtn = document.getElementById("solveBtn");
+  let es = null;
+
+  solveBtn.addEventListener("click", async () => {
+    const fd = new FormData();
+    if (fileInput.files[0]) fd.append("excel_file", fileInput.files[0]);
+    for (const w of WEIGHTS) fd.append(w.key, document.getElementById(`sl_${w.key}`).value);
+    fd.append("time_limit", document.getElementById("timeLimit").value);
+
+    clearLog();
+    setBadge("running");
+    solveBtn.disabled = true;
+    document.getElementById("placeholder").style.display = "flex";
+    const old = document.getElementById("schedResults");
+    if (old) old.remove();
+
+    addLog("Submitting job to solver…", "sys");
+
+    const resp = await fetch("/solve", { method:"POST", body:fd });
+    if (!resp.ok) {
+      const e = await resp.json().catch(() => ({}));
+      addLog("Error: " + (e.error || resp.statusText), "err");
+      setBadge("error"); solveBtn.disabled = false; return;
+    }
+
+    if (es) es.close();
+    es = new EventSource("/stream");
+
+    es.onmessage = async ev => {
+      const raw = ev.data;
+      if (raw === "__DONE__") {
+        es.close(); es = null; solveBtn.disabled = false;
+        const res = await fetch("/result").then(r => r.json());
+        if (res.error) {
+          addLog("Error: " + res.error, "err"); setBadge("error");
+        } else if (res.pending) {
+          addLog("Result pending — try again.", "warn");
+        } else {
+          addLog("✓ Solution found — rendering schedule…", "ok");
+          setBadge("done"); renderResults(res);
+        }
+      } else if (raw && raw.trim()) {
+        const line = JSON.parse(raw);
+        addLog(line, classify(line));
+      }
+    };
+    es.onerror = () => addLog("Stream interrupted.", "warn");
+  });
+
+  /* ══════════════════════════════════════════
+     RENDER RESULTS
+  ══════════════════════════════════════════ */
+  function renderResults(res) {
+    // Deep-copy schedule so we can mutate it
+    scheduleData     = JSON.parse(JSON.stringify(res.schedule));
+    originalSchedule = JSON.parse(JSON.stringify(res.schedule));
+    courseInfoMap    = Object.fromEntries(res.courses.map(c => [c.id, c]));
+    activeYearFilter  = null;
+    activeInstrFilter = null;
+    solverObj = 0; // geçici — scheduleData dolduktan sonra JS hesabıyla eşitlenecek
+
+    const pane = document.getElementById("resultsPane");
+    document.getElementById("placeholder").style.display = "none";
+    const old = document.getElementById("schedResults");
+    if (old) old.remove();
+
+    const wrap = document.createElement("div");
+    wrap.id = "schedResults";
+
+    /* ── Header ── */
+    const hdr = document.createElement("div");
+    hdr.className = "res-head";
+    hdr.innerHTML = `
+      <div>
+        <div class="res-title">📅 Schedule Results</div>
+        <div class="res-sub">${res.status}</div>
+      </div>
+      <div class="dl-row">
+        <div class="obj-badge" id="objBadge">Objective: ${res.obj.toFixed(2)}</div>
+        <button class="btn-undo" id="resetScheduleBtn" title="Çözücü çıktısına geri dön">↺ Sıfırla</button>
+        <button class="btn-undo" id="fullscreenBtn" title="Tam ekran (F)">⛶ Tam Ekran</button>
+        <a href="/download/excel" class="btn-dl btn-xl" download>⬇ Excel</a>
+        <a href="/download/pdf"   class="btn-dl btn-pd" download>⬇ PDF</a>
+      </div>`;
+    wrap.appendChild(hdr);
+
+    /* ── Legend ── */
+    const leg = document.createElement("div");
+    leg.className = "legend";
+    for (const [yr, col] of Object.entries(YR_COLOR)) {
+      const it = document.createElement("div");
+      it.className = "leg-item";
+      it.innerHTML = `<div class="leg-dot" style="background:${col}"></div>${YR_LABEL[yr]}`;
+      leg.appendChild(it);
+    }
+    leg.innerHTML += `<div class="leg-item" style="margin-left:10px">
+      <span style="font-size:10px;color:#888">✦ Sürükle & bırak ile batch'leri taşıyabilirsiniz</span>
+    </div>`;
+    wrap.appendChild(leg);
+
+    /* ── Tabs row (year + separator + instructor filter) ── */
+    const allYears = [...new Set(res.courses.map(c => c.year))].sort((a,b) => a-b);
+    const tabsDef  = [
+      { label:"All", year:null },
+      ...allYears.map(y => ({ label: YR_LABEL[y] || `Yr ${y}`, year: y })),
+    ];
+
+    const tabsRow = document.createElement("div");
+    tabsRow.className = "tabs-row";
+    tabsRow.id = "tabsRow";
+
+    /* Year tab buttons */
+    const yearTabBtns = [];
+    tabsDef.forEach((def, i) => {
+      const btn = document.createElement("button");
+      btn.className = "tab" + (i === 0 ? " active" : "");
+      btn.textContent = def.label;
+      btn.addEventListener("click", () => {
+        yearTabBtns.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeYearFilter = def.year;
+        drawTable();
+      });
+      yearTabBtns.push(btn);
+      tabsRow.appendChild(btn);
+    });
+
+    /* Visual separator */
+    const sep = document.createElement("span");
+    sep.className = "tab-sep";
+    sep.textContent = "|";
+    tabsRow.appendChild(sep);
+
+    /* ── Instructor dropdown ── */
+    const instrs = [...new Set(scheduleData.map(e => e.instructor))].sort();
+
+    const dropWrap = document.createElement("div");
+    dropWrap.className = "instr-dropdown-wrap";
+
+    const dropBtn = document.createElement("button");
+    dropBtn.className = "instr-dropdown-btn";
+    dropBtn.innerHTML = `👤 Instructor <span style="font-size:9px;opacity:.7">▼</span>`;
+    dropWrap.appendChild(dropBtn);
+
+    const dropMenu = document.createElement("div");
+    dropMenu.className = "instr-dropdown-menu";
+
+    /* "All" option */
+    const allItem = document.createElement("button");
+    allItem.className = "instr-menu-item selected";
+    allItem.textContent = "All Instructors";
+    dropMenu.appendChild(allItem);
+
+    const divider = document.createElement("div");
+    divider.className = "instr-menu-divider";
+    dropMenu.appendChild(divider);
+
+    const menuItems = [];
+    for (const instr of instrs) {
+      const item = document.createElement("button");
+      item.className = "instr-menu-item";
+      item.textContent = instr;
+      item.addEventListener("click", () => {
+        activeInstrFilter = instr;
+        dropBtn.innerHTML = `👤 ${instr} <span style="font-size:9px;opacity:.7">▼</span>`;
+        dropBtn.classList.add("active");
+        allItem.classList.remove("selected");
+        menuItems.forEach(m => m.classList.remove("selected"));
+        item.classList.add("selected");
+        dropMenu.classList.remove("open");
+        drawTable();
+      });
+      menuItems.push(item);
+      dropMenu.appendChild(item);
+    }
+
+    allItem.addEventListener("click", () => {
+      activeInstrFilter = null;
+      dropBtn.innerHTML = `👤 Instructor <span style="font-size:9px;opacity:.7">▼</span>`;
+      dropBtn.classList.remove("active");
+      allItem.classList.add("selected");
+      menuItems.forEach(m => m.classList.remove("selected"));
+      dropMenu.classList.remove("open");
+      drawTable();
+    });
+
+    dropBtn.addEventListener("click", e => {
+      e.stopPropagation();
+      dropMenu.classList.toggle("open");
+    });
+    document.addEventListener("click", () => dropMenu.classList.remove("open"));
+
+    dropWrap.appendChild(dropMenu);
+    tabsRow.appendChild(dropWrap);
+
+    wrap.appendChild(tabsRow);
+
+    /* ── Table wrapper ── */
+    const tblWrap = document.createElement("div");
+    tblWrap.className = "tbl-wrap";
+    tblWrap.id = "tblWrap";
+    wrap.appendChild(tblWrap);
+
+    /* ── Violations panel ── */
+    const violPanel = document.createElement("div");
+    violPanel.id = "violPanel";
+    wrap.appendChild(violPanel);
+
+    pane.appendChild(wrap);
+
+    /* ── Reset button ── */
+    document.getElementById("resetScheduleBtn").addEventListener("click", () => {
+      scheduleData = JSON.parse(JSON.stringify(originalSchedule));
+      updateAll();
+    });
+
+    /* Initial draw — baseline = JS hesabı (delta sıfırdan başlasın) */
+    solverObj = computeObjective();
+    updateAll();
+  }
+
+  /* ══════════════════════════════════════════
+     FILTERING
+  ══════════════════════════════════════════ */
+  function getFilteredData() {
+    return scheduleData.filter(e => {
+      if (activeYearFilter  !== null && e.year       !== activeYearFilter)  return false;
+      if (activeInstrFilter !== null && e.instructor !== activeInstrFilter) return false;
+      return true;
+    });
+  }
+
+  /* ══════════════════════════════════════════
+     DRAW TABLE
+  ══════════════════════════════════════════ */
+  function drawTable() {
+    const wrap = document.getElementById("tblWrap");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    wrap.appendChild(buildTable(getFilteredData()));
+  }
+
+  function buildTable(entries) {
+    /* Build per-cell chip lists.
+       startGrid: entries that BEGIN at this (day, slot).
+       contGrid:  entries occupying this (day, slot) but started earlier. */
+    const startGrid = {}, contGrid = {};
+    for (const d of DAYS) {
+      startGrid[d] = {}; contGrid[d] = {};
+      for (let s = 1; s <= 10; s++) { startGrid[d][s] = []; contGrid[d][s] = []; }
+    }
+
+    for (const e of entries) {
+      if (!startGrid[e.day]) continue;
+      startGrid[e.day][e.start_slot].push(e);
+      for (let s = e.start_slot + 1; s <= Math.min(e.end_slot, 10); s++) {
+        contGrid[e.day][s].push(e);
+      }
+    }
+
+    const tbl = document.createElement("table");
+    tbl.className = "sched-tbl";
+
+    /* Header */
+    const thead = tbl.createTHead();
+    const hr = document.createElement("tr");
+    const corner = document.createElement("th");
+    corner.textContent = "Day"; corner.style.width = "40px";
+    hr.appendChild(corner);
+    for (let s = 1; s <= 10; s++) {
+      const th = document.createElement("th");
+      th.innerHTML = `Slot ${s}<br><span style="font-weight:400;opacity:.75">${8+s}:00</span>`;
+      hr.appendChild(th);
+    }
+    thead.appendChild(hr);
+
+    /* Body */
+    const tbody = tbl.createTBody();
+    for (const day of DAYS) {
+      const tr = document.createElement("tr");
+
+      const dc = document.createElement("td");
+      dc.className = "day-th";
+      dc.textContent = day;
+      tr.appendChild(dc);
+
+      for (let s = 1; s <= 10; s++) {
+        const td = document.createElement("td");
+        td.dataset.day  = day;
+        td.dataset.slot = s;
+
+        /* Drop-zone events */
+        td.addEventListener("dragover", ev => {
+          ev.preventDefault();
+          ev.dataTransfer.dropEffect = "move";
+          td.classList.add("drag-over");
+        });
+        td.addEventListener("dragleave", () => td.classList.remove("drag-over"));
+        td.addEventListener("drop", ev => {
+          ev.preventDefault();
+          td.classList.remove("drag-over");
+          if (draggedIdx !== null) handleDrop(day, DAY_IDX[day], s, draggedIdx);
+        });
+
+        /* START chips — draggable */
+        for (const e of startGrid[day][s]) {
+          const globalIdx = scheduleData.indexOf(e);
+          const yr    = e.year;
+          const color = YR_COLOR[yr] || "#f0f0f0";
+          const dur   = e.end_slot - e.start_slot + 1;
+
+          const chip = document.createElement("span");
+          chip.className  = "chip draggable";
+          chip.draggable  = true;
+          chip.dataset.entryIdx = globalIdx;
+          chip.style.backgroundColor = color;
+          chip.textContent = dur > 1 ? `${e.course} (${dur}h)` : e.course;
+          chip.title = `${e.course}  |  ${YR_LABEL[yr] || "Yıl "+yr}  |  Eğitmen: ${e.instructor}  |  ${e.day} Slot ${e.start_slot}–${e.end_slot}`;
+
+          chip.addEventListener("dragstart", ev => {
+            draggedIdx = globalIdx;
+            ev.dataTransfer.effectAllowed = "move";
+            ev.dataTransfer.setData("text/plain", globalIdx);
+            setTimeout(() => chip.classList.add("dragging"), 0);
+          });
+          chip.addEventListener("dragend", () => {
+            draggedIdx = null;
+            chip.classList.remove("dragging");
+          });
+
+          td.appendChild(chip);
+        }
+
+        /* CONTINUATION chips — not draggable, just visual */
+        for (const e of contGrid[day][s]) {
+          const yr    = e.year;
+          const color = YR_COLOR[yr] || "#f0f0f0";
+
+          const chip = document.createElement("span");
+          chip.className = "chip chip-cont";
+          chip.style.backgroundColor = color;
+          chip.textContent = e.course;
+          chip.title = `${e.course} (devam) | ${e.day} Slot ${e.start_slot}–${e.end_slot}`;
+          td.appendChild(chip);
+        }
+
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+
+    return tbl;
+  }
+
+  /* ══════════════════════════════════════════
+     DRAG-DROP HANDLER
+  ══════════════════════════════════════════ */
+  function handleDrop(dayStr, dayIdx, newStartSlot, idx) {
+    const entry = scheduleData[idx];
+    if (!entry) return;
+
+    const duration  = entry.end_slot - entry.start_slot;
+    const newEnd    = newStartSlot + duration;
+
+    /* Prevent overflow */
+    if (newEnd > 10) {
+      showToast(`"${entry.course}" buraya taşınamaz: slot ${newStartSlot}–${newEnd} aralığı günlük 10 slot sınırını aşıyor.`);
+      return;
+    }
+
+    /* Apply move */
+    entry.day       = dayStr;
+    entry.day_idx   = dayIdx;
+    entry.start_slot = newStartSlot;
+    entry.end_slot   = newEnd;
+
+    /* Re-render table + check constraints + update objective */
+    updateAll();
+  }
+
+  /* ══════════════════════════════════════════
+     CONSTRAINT CHECKER
+     Checks all entries in scheduleData (not filtered).
+     Returns array of { type, msg } violation objects.
+  ══════════════════════════════════════════ */
+  function checkConstraints() {
+    const violations = [];
+
+    /* C5 — Instructor conflict: same instructor, same day, overlapping slots */
+    const byInstrDay = {};
+    for (const e of scheduleData) {
+      const key = `${e.instructor}|${e.day_idx}`;
+      (byInstrDay[key] = byInstrDay[key] || []).push(e);
+    }
+    for (const [key, arr] of Object.entries(byInstrDay)) {
+      const [instr, di] = key.split("|");
+      for (let i = 0; i < arr.length; i++) {
+        for (let j = i + 1; j < arr.length; j++) {
+          const a = arr[i], b = arr[j];
+          if (a.start_slot <= b.end_slot && b.start_slot <= a.end_slot) {
+            violations.push({
+              type: "Instructor Conflict",
+              msg:  `${instr} on ${DAYS[di]}: "${a.course}" (slots ${a.start_slot}–${a.end_slot}) overlaps "${b.course}" (slots ${b.start_slot}–${b.end_slot})`
+            });
+          }
+        }
+      }
+    }
+
+    /* C6 — Year pool conflict: same year, same day, overlapping slots */
+    const byYearDay = {};
+    for (const e of scheduleData) {
+      if (!e.year) continue;
+      const key = `${e.year}|${e.day_idx}`;
+      (byYearDay[key] = byYearDay[key] || []).push(e);
+    }
+    for (const [key, arr] of Object.entries(byYearDay)) {
+      const [yr, di] = key.split("|");
+      for (let i = 0; i < arr.length; i++) {
+        for (let j = i + 1; j < arr.length; j++) {
+          const a = arr[i], b = arr[j];
+          if (a.start_slot <= b.end_slot && b.start_slot <= a.end_slot) {
+            violations.push({
+              type: "Year Pool Conflict",
+              msg:  `Year ${yr} on ${DAYS[di]}: "${a.course}" (slots ${a.start_slot}–${a.end_slot}) overlaps "${b.course}" (slots ${b.start_slot}–${b.end_slot})`
+            });
+          }
+        }
+      }
+    }
+
+    /* C10 — Slot upper bound: UG courses must end by slot 8 */
+    for (const e of scheduleData) {
+      const info = courseInfoMap[e.course];
+      if (info && !info.is_grad && e.end_slot > 8) {
+        violations.push({
+          type: "Slot Limit Exceeded",
+          msg:  `"${e.course}" (Year ${e.year}): undergraduate courses must end by slot 8, currently ends at slot ${e.end_slot}`
+        });
+      }
+    }
+
+    /* Overflow guard: end_slot > 10 */
+    for (const e of scheduleData) {
+      if (e.end_slot > 10) {
+        violations.push({
+          type: "Slot Overflow",
+          msg:  `"${e.course}": ends at slot ${e.end_slot}, which exceeds the daily limit of 10`
+        });
+      }
+    }
+
+    /* C7 — Remedial conflict: remedial overlaps non-remedial of same year, same day */
+    const remedialEntries = scheduleData.filter(e => courseInfoMap[e.course]?.is_remedial);
+    for (const rem of remedialEntries) {
+      for (const other of scheduleData) {
+        if (other === rem) continue;
+        const oInfo = courseInfoMap[other.course];
+        if (!oInfo || oInfo.is_remedial) continue;
+        if (other.year !== rem.year || other.day_idx !== rem.day_idx) continue;
+        if (rem.start_slot <= other.end_slot && other.start_slot <= rem.end_slot) {
+          violations.push({
+            type: "Remedial Conflict",
+            msg:  `"${rem.course}" (remedial) on ${DAYS[rem.day_idx]} overlaps "${other.course}" — both Year ${rem.year}`
+          });
+        }
+      }
+    }
+
+    return violations;
+  }
+
+  /* ══════════════════════════════════════════
+     VIOLATIONS PANEL  (hard + soft)
+  ══════════════════════════════════════════ */
+  function renderViolations(hardViolations, softViolations = []) {
+    const panel = document.getElementById("violPanel");
+    if (!panel) return;
+    panel.innerHTML = "";
+
+    /* ── Hard violations ── */
+    const hardDiv = document.createElement("div");
+    if (hardViolations.length === 0) {
+      hardDiv.className = "viol-panel ok";
+      hardDiv.innerHTML = `<div class="viol-head"><span>✓</span> All hard constraints satisfied</div>`;
+    } else {
+      const items = hardViolations.map(v => `
+        <div class="viol-item">
+          <span class="viol-icon">⛔</span>
+          <div class="viol-body">
+            <span class="viol-type">${v.type}</span>
+            <span class="viol-msg">${v.msg}</span>
+          </div>
+        </div>`).join("");
+      hardDiv.className = "viol-panel err";
+      hardDiv.innerHTML = `
+        <div class="viol-head">
+          <span>Hard Constraint Violations</span>
+          <span class="viol-count-badge">${hardViolations.length} issue${hardViolations.length !== 1 ? "s" : ""}</span>
+        </div>
+        <div class="viol-list">${items}</div>`;
+    }
+    panel.appendChild(hardDiv);
+
+    /* ── Soft: ceza (penalty > 0) ve ödül (penalty < 0) ayrımı ── */
+    const penalties = softViolations.filter(v => v.penalty > 0);
+    const rewards   = softViolations.filter(v => v.penalty < 0);
+    const totalObj  = softViolations.reduce((s, v) => s + v.penalty, 0);
+
+    if (penalties.length > 0) {
+      const penSum  = penalties.reduce((s, v) => s + v.penalty, 0);
+      const items   = penalties.map(v => `
+        <div class="viol-item soft">
+          <span class="viol-icon">⚠</span>
+          <div class="viol-body">
+            <span class="viol-type soft">${v.type}</span>
+            <span class="viol-msg">${v.msg}</span>
+            <span class="viol-penalty">Ceza: +${v.penalty.toFixed(1)}</span>
+          </div>
+        </div>`).join("");
+      const d = document.createElement("div");
+      d.className = "viol-panel soft";
+      d.style.marginTop = "8px";
+      d.innerHTML = `
+        <div class="viol-head">
+          <span>Soft Constraint Penalties</span>
+          <span class="viol-count-badge">${penalties.length} item · Σ +${penSum.toFixed(1)}</span>
+        </div>
+        <div class="viol-list">${items}</div>`;
+      panel.appendChild(d);
+    }
+
+    if (rewards.length > 0) {
+      const rewSum = rewards.reduce((s, v) => s + v.penalty, 0);
+      const items  = rewards.map(v => `
+        <div class="viol-item reward">
+          <span class="viol-icon">★</span>
+          <div class="viol-body">
+            <span class="viol-type reward">${v.type}</span>
+            <span class="viol-msg">${v.msg}</span>
+            <span class="viol-penalty">Ödül: ${v.penalty.toFixed(1)}</span>
+          </div>
+        </div>`).join("");
+      const d = document.createElement("div");
+      d.className = "viol-panel reward";
+      d.style.marginTop = "8px";
+      d.innerHTML = `
+        <div class="viol-head">
+          <span>Prereq Overlap Rewards (W8)</span>
+          <span class="viol-count-badge">${rewards.length} çift · Σ ${rewSum.toFixed(1)}</span>
+        </div>
+        <div class="viol-list">${items}</div>`;
+      panel.appendChild(d);
+    }
+
+    /* ── Objective sağlama satırı ── */
+    if (softViolations.length > 0) {
+      const d = document.createElement("div");
+      d.className = "obj-summary";
+      d.innerHTML = `<span>Σ ceza + ödül (sağlama)</span><strong>${totalObj.toFixed(2)}</strong>`;
+      panel.appendChild(d);
+    }
+  }
+
+  /* ══════════════════════════════════════════
+     UPDATE ALL  (table + violations + objective)
+  ══════════════════════════════════════════ */
+  function updateAll() {
+    drawTable();
+    renderViolations(checkConstraints(), computeSoftViolations());
+    updateObjectiveBadge();
+  }
+
+  /* ══════════════════════════════════════════
+     OBJECTIVE BADGE UPDATE
+  ══════════════════════════════════════════ */
+  function updateObjectiveBadge() {
+    const badge = document.getElementById("objBadge");
+    if (!badge) return;
+    const current = computeObjective();
+    const delta   = current - solverObj;
+    const sign    = delta >= 0 ? "+" : "";
+    badge.textContent = `Objective: ${current.toFixed(2)}  (${sign}${delta.toFixed(2)})`;
+    if (Math.abs(delta) < 0.01) {
+      badge.style.borderColor = ""; badge.style.color = "";
+    } else if (delta > 0) {
+      badge.style.borderColor = "#e3b341"; badge.style.color = "#e3b341"; // worse
+    } else {
+      badge.style.borderColor = "#3fb950"; badge.style.color = "#3fb950"; // better
+    }
+  }
+
+  /* ══════════════════════════════════════════
+     OBJECTIVE FUNCTION  (mirrors Python MIP objective)
+  ══════════════════════════════════════════ */
+  function computeObjective() {
+    const W = {};
+    for (const w of WEIGHTS) W[w.key] = parseFloat(document.getElementById(`sl_${w.key}`).value);
+
+    function occ(e, di, s) { return e.day_idx === di && e.start_slot <= s && s <= e.end_slot; }
+
+    let obj = 0;
+
+    // W1: Consecutive year overlap — OC[c,i,y] = max(0, count - 1)
+    for (let c = 1; c <= 3; c++) {
+      const grp = scheduleData.filter(e => e.year === c || e.year === c + 1);
+      for (let di = 0; di < 5; di++) {
+        for (let s = 1; s <= 10; s++) {
+          const cnt = grp.filter(e => occ(e, di, s)).length;
+          if (cnt > 1) obj += W.W1 * (cnt - 1);
+        }
+      }
+    }
+
+    // W2: Monday late (slots 7-8), W3: Friday late (slots 7-8), W4: Friday prayer (slots 5-6)
+    for (const e of scheduleData) {
+      if (e.day_idx === 0) { // Monday
+        for (let s = 7; s <= 8; s++) if (e.start_slot <= s && s <= e.end_slot) obj += W.W2;
+      }
+      if (e.day_idx === 4) { // Friday
+        for (let s = 7; s <= 8; s++) if (e.start_slot <= s && s <= e.end_slot) obj += W.W3;
+        for (let s = 5; s <= 6; s++) if (e.start_slot <= s && s <= e.end_slot) obj += W.W4;
+      }
+    }
+
+    // W5: Back-to-back — B[k,i,y]=1 if instructor ends at y AND starts at y+1 same day
+    const byInstr = {};
+    for (const e of scheduleData) (byInstr[e.instructor] = byInstr[e.instructor] || []).push(e);
+    for (const entries of Object.values(byInstr)) {
+      for (let di = 0; di < 5; di++) {
+        const de = entries.filter(e => e.day_idx === di);
+        for (let y = 1; y <= 9; y++) {
+          if (de.some(e => e.end_slot === y) && de.some(e => e.start_slot === y + 1))
+            obj += W.W5;
+        }
+      }
+    }
+
+    // W6: Senior (year 4) day spread — P4 = max(0, days - 3)
+    const yr4Days = new Set(scheduleData.filter(e => e.year === 4).map(e => e.day_idx));
+    obj += W.W6 * Math.max(0, yr4Days.size - 3);
+
+    // W7: Instructor day spread — OverDay[k] = max(0, days - 3)
+    for (const entries of Object.values(byInstr)) {
+      const days = new Set(entries.map(e => e.day_idx));
+      obj += W.W7 * Math.max(0, days.size - 3);
+    }
+
+    // W8: Prereq overlap reward (W8 ≤ 0)
+    const courseIds = new Set(scheduleData.map(e => e.course));
+    for (const [j1, j2] of PREREQ_PAIRS) {
+      if (!courseIds.has(j1) || !courseIds.has(j2)) continue;
+      const e1s = scheduleData.filter(e => e.course === j1);
+      const e2s = scheduleData.filter(e => e.course === j2);
+      for (let di = 0; di < 5; di++) {
+        for (let s = 1; s <= 10; s++) {
+          if (e1s.some(e => occ(e, di, s)) && e2s.some(e => occ(e, di, s))) obj += W.W8;
+        }
+      }
+    }
+
+    return obj;
+  }
+
+  /* ══════════════════════════════════════════
+     SOFT CONSTRAINT CHECKER
+     Returns array of { type, msg, penalty }
+  ══════════════════════════════════════════ */
+  function computeSoftViolations() {
+    const W = {};
+    for (const w of WEIGHTS) W[w.key] = parseFloat(document.getElementById(`sl_${w.key}`).value);
+
+    function occ(e, di, s) { return e.day_idx === di && e.start_slot <= s && s <= e.end_slot; }
+
+    const viols = [];
+
+    // SC-1: Consecutive year overlap (W1)
+    if (W.W1 > 0) {
+      for (let c = 1; c <= 3; c++) {
+        const grp = scheduleData.filter(e => e.year === c || e.year === c + 1);
+        let totalOC = 0;
+        const details = [];
+        for (let di = 0; di < 5; di++) {
+          for (let s = 1; s <= 10; s++) {
+            const at = grp.filter(e => occ(e, di, s));
+            if (at.length > 1) {
+              totalOC += at.length - 1;
+              details.push(`${DAYS[di]}${s}: ${at.map(e => e.course).join("+")} `);
+            }
+          }
+        }
+        if (totalOC > 0) {
+          const shown = details.slice(0, 3).join("; ") + (details.length > 3 ? ` (+${details.length - 3} more)` : "");
+          viols.push({ type: `Year ${c}/${c+1} Overlap`, msg: shown, penalty: W.W1 * totalOC });
+        }
+      }
+    }
+
+    // SC-4a: Monday late (W2)
+    if (W.W2 > 0) {
+      const affected = []; let cnt = 0;
+      for (const e of scheduleData) {
+        if (e.day_idx !== 0) continue;
+        for (let s = 7; s <= 8; s++) {
+          if (e.start_slot <= s && s <= e.end_slot) { cnt++; if (!affected.includes(e.course)) affected.push(e.course); }
+        }
+      }
+      if (cnt > 0) viols.push({ type: "Monday Late Slot", msg: `${affected.join(", ")} — Pzt slot 7–8`, penalty: W.W2 * cnt });
+    }
+
+    // SC-4b: Friday late (W3)
+    if (W.W3 > 0) {
+      const affected = []; let cnt = 0;
+      for (const e of scheduleData) {
+        if (e.day_idx !== 4) continue;
+        for (let s = 7; s <= 8; s++) {
+          if (e.start_slot <= s && s <= e.end_slot) { cnt++; if (!affected.includes(e.course)) affected.push(e.course); }
+        }
+      }
+      if (cnt > 0) viols.push({ type: "Friday Late Slot", msg: `${affected.join(", ")} — Cum slot 7–8`, penalty: W.W3 * cnt });
+    }
+
+    // SC-4c: Friday prayer (W4)
+    if (W.W4 > 0) {
+      const affected = []; let cnt = 0;
+      for (const e of scheduleData) {
+        if (e.day_idx !== 4) continue;
+        for (let s = 5; s <= 6; s++) {
+          if (e.start_slot <= s && s <= e.end_slot) { cnt++; if (!affected.includes(e.course)) affected.push(e.course); }
+        }
+      }
+      if (cnt > 0) viols.push({ type: "Friday Prayer Slot", msg: `${affected.join(", ")} — Cum slot 5–6`, penalty: W.W4 * cnt });
+    }
+
+    // SC-5 ve SC-2 için paylaşılan byInstr
+    const byInstr = {};
+    for (const e of scheduleData) (byInstr[e.instructor] = byInstr[e.instructor] || []).push(e);
+
+    // SC-5: Back-to-back (W5)
+    if (W.W5 > 0) {
+      for (const [instr, entries] of Object.entries(byInstr)) {
+        for (let di = 0; di < 5; di++) {
+          const de = entries.filter(e => e.day_idx === di);
+          for (let y = 1; y <= 9; y++) {
+            const a = de.find(e => e.end_slot === y);
+            const b = de.find(e => e.start_slot === y + 1);
+            if (a && b) viols.push({ type: "Back-to-Back", msg: `${instr} on ${DAYS[di]}: "${a.course}" (–${y}) → "${b.course}" (${y+1}–)`, penalty: W.W5 });
+          }
+        }
+      }
+    }
+
+    // SC-2: Instructor day spread (W7)
+    if (W.W7 > 0) {
+      for (const [instr, entries] of Object.entries(byInstr)) {
+        const days = new Set(entries.map(e => e.day_idx));
+        const over = days.size - 3;
+        if (over > 0) viols.push({ type: "Instructor Day Spread", msg: `${instr} ${days.size} günde ders veriyor (maks. 3)`, penalty: W.W7 * over });
+      }
+    }
+
+    // SC-3: Senior (year 4) day spread (W6)
+    if (W.W6 > 0) {
+      const yr4Days = new Set(scheduleData.filter(e => e.year === 4).map(e => e.day_idx));
+      const over = yr4Days.size - 3;
+      if (over > 0) viols.push({ type: "Senior Day Spread", msg: `4. sınıf dersleri ${yr4Days.size} güne yayıldı (maks. 3)`, penalty: W.W6 * over });
+    }
+
+    // SC-6: Prereq overlap reward (W8 ≤ 0) — negatif ceza = ödül
+    if (W.W8 !== 0) {
+      const courseIds = new Set(scheduleData.map(e => e.course));
+      for (const [j1, j2] of PREREQ_PAIRS) {
+        if (!courseIds.has(j1) || !courseIds.has(j2)) continue;
+        const e1s = scheduleData.filter(e => e.course === j1);
+        const e2s = scheduleData.filter(e => e.course === j2);
+        let cnt = 0;
+        for (let di = 0; di < 5; di++)
+          for (let s = 1; s <= 10; s++)
+            if (e1s.some(e => occ(e, di, s)) && e2s.some(e => occ(e, di, s))) cnt++;
+        if (cnt > 0)
+          viols.push({ type: "Prereq Overlap", msg: `${j1} → ${j2}: ${cnt} slotta çakışıyor`, penalty: W.W8 * cnt });
+      }
+    }
+
+    return viols;
+  }
+
+  /* ══════════════════════════════════════════
+     LOG PANEL — COLLAPSE & RESIZE
+  ══════════════════════════════════════════ */
+  (function () {
+    const logPanel   = document.getElementById("logPanel");
+    const collapseBtn = document.getElementById("logCollapseBtn");
+    const resizer    = document.getElementById("logResizer");
+
+    let collapsed = false;
+    let savedHeight = 240;
+
+    // initialise height via inline style so CSS transition works
+    logPanel.style.height = savedHeight + "px";
+
+    collapseBtn.addEventListener("click", () => {
+      if (!collapsed) {
+        savedHeight = logPanel.offsetHeight;
+        logPanel.classList.add("collapsed");
+        collapseBtn.textContent = "▼";
+        collapseBtn.title = "Büyüt";
+      } else {
+        logPanel.classList.remove("collapsed");
+        logPanel.style.height = savedHeight + "px";
+        collapseBtn.textContent = "▲";
+        collapseBtn.title = "Küçült";
+      }
+      collapsed = !collapsed;
+    });
+
+    /* Drag-to-resize */
+    let dragging = false, startY = 0, startH = 0;
+    resizer.addEventListener("mousedown", e => {
+      if (collapsed) return;
+      dragging = true;
+      startY = e.clientY;
+      startH = logPanel.offsetHeight;
+      document.body.style.userSelect = "none";
+      document.body.style.cursor = "ns-resize";
+    });
+    document.addEventListener("mousemove", e => {
+      if (!dragging) return;
+      const newH = Math.max(36, Math.min(600, startH + (e.clientY - startY)));
+      logPanel.style.height = newH + "px";
+    });
+    document.addEventListener("mouseup", () => {
+      if (!dragging) return;
+      dragging = false;
+      document.body.style.userSelect = "";
+      document.body.style.cursor = "";
+      savedHeight = logPanel.offsetHeight;
+    });
+  })();
+
+  /* ══════════════════════════════════════════
+     FULL-SCREEN SCHEDULE
+  ══════════════════════════════════════════ */
+  (function () {
+    const overlay  = document.getElementById("fsOverlay");
+    const fsBody   = document.getElementById("fsBody");
+    const closeBtn = document.getElementById("fsCloseBtn");
+
+    function openFullscreen() {
+      const src = document.getElementById("tblWrap");
+      if (!src) return;
+      fsBody.innerHTML = "";
+      fsBody.appendChild(src.cloneNode(true));
+      /* Re-attach drag-drop on cloned table */
+      for (const td of fsBody.querySelectorAll("td[data-day]")) {
+        td.addEventListener("dragover", ev => { ev.preventDefault(); ev.dataTransfer.dropEffect = "move"; td.classList.add("drag-over"); });
+        td.addEventListener("dragleave", () => td.classList.remove("drag-over"));
+        td.addEventListener("drop", ev => {
+          ev.preventDefault(); td.classList.remove("drag-over");
+          if (draggedIdx !== null) {
+            handleDrop(td.dataset.day, DAY_IDX[td.dataset.day], parseInt(td.dataset.slot), draggedIdx);
+            openFullscreen(); // refresh clone after drop
+          }
+        });
+      }
+      for (const chip of fsBody.querySelectorAll(".chip.draggable")) {
+        const idx = parseInt(chip.dataset.entryIdx);
+        chip.addEventListener("dragstart", ev => {
+          draggedIdx = idx;
+          ev.dataTransfer.effectAllowed = "move";
+          ev.dataTransfer.setData("text/plain", idx);
+          setTimeout(() => chip.classList.add("dragging"), 0);
+        });
+        chip.addEventListener("dragend", () => { draggedIdx = null; chip.classList.remove("dragging"); });
+      }
+      overlay.classList.add("open");
+    }
+
+    function closeFullscreen() {
+      overlay.classList.remove("open");
+      fsBody.innerHTML = "";
+    }
+
+    /* Wire up button added dynamically by renderResults */
+    document.addEventListener("click", e => {
+      if (e.target.id === "fullscreenBtn") openFullscreen();
+    });
+    closeBtn.addEventListener("click", closeFullscreen);
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && overlay.classList.contains("open")) closeFullscreen();
+      if (e.key === "f" && !overlay.classList.contains("open") && document.getElementById("tblWrap")) openFullscreen();
+    });
+  })();
+
+  /* ── Toast notification ── */
+  function showToast(msg) {
+    const t = document.createElement("div");
+    t.className = "toast";
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3500);
+  }
+</script>
+</body>
+</html>

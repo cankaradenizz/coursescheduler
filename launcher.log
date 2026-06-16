@@ -1,0 +1,128 @@
+[14:41:33] === Launcher started ===
+[14:41:33] Using port 63170
+[14:41:34] Flask starting on port 63170
+[14:41:34] Server is ready
+[14:41:34] Opening window at http://127.0.0.1:63170/
+[14:41:52] Window closed — exiting
+[14:45:25] === Launcher started ===
+[14:45:25] Using port 63209
+[14:45:26] Flask starting on port 63209
+[14:45:26] Server is ready
+[14:45:26] Opening window at http://127.0.0.1:63209/
+[14:45:37] Window closed — exiting
+[14:45:43] === Launcher started ===
+[14:45:43] Using port 63223
+[14:45:44] Flask starting on port 63223
+[14:45:44] Server is ready
+[14:45:44] Opening window at http://127.0.0.1:63223/
+[14:48:02] === Launcher started ===
+[14:48:02] Using port 63280
+[14:48:04] Flask starting on port 63280
+[14:48:04] Server is ready
+[14:48:04] Opening window at http://127.0.0.1:63280/
+[15:05:40] Window closed — exiting
+[15:05:52] === Launcher started ===
+[15:05:52] Using port 63514
+[15:05:53] Flask starting on port 63514
+[15:05:53] Server is ready
+[15:05:53] Opening window at http://127.0.0.1:63514/
+[15:06:03] Window closed — exiting
+[20:57:20] === Launcher started ===
+[20:57:20] Using port 53415
+[20:57:21] Flask starting on port 53415
+[20:57:21] Server is ready
+[20:57:21] Opening window at http://127.0.0.1:53415/
+[21:01:06] Window closed — exiting
+[21:01:10] === Launcher started ===
+[21:01:10] Using port 53448
+[21:01:11] Flask starting on port 53448
+[21:01:11] Server is ready
+[21:01:11] Opening window at http://127.0.0.1:53448/
+[15:16:50] === Launcher started ===
+[15:16:50] Using port 55645
+[15:16:51] Flask starting on port 55645
+[15:16:51] Server is ready
+[15:16:51] Opening window at http://127.0.0.1:55645/
+[15:17:08] Window closed — exiting
+[16:04:07] === Launcher started ===
+[16:04:07] Using port 55668
+[16:04:08] Flask starting on port 55668
+[16:04:08] Server is ready
+[16:04:08] Opening window at http://127.0.0.1:55668/
+[20:25:59] Window closed — exiting
+[19:55:31] === Launcher started ===
+[19:55:31] Using port 58978
+[19:55:36] Flask starting on port 58978
+[19:55:36] Server is ready
+[19:55:36] Opening window at http://127.0.0.1:58978/
+[00:54:45] === Launcher started ===
+[00:54:45] Using port 59504
+[00:54:45] Flask error:
+Traceback (most recent call last):
+  File "c:\Users\Mehmet\Desktop\Bitirme projesi 3\Bitirme projesi\launcher.py", line 45, in _start_flask
+    from app import app  # noqa: PLC0415
+    ^^^^^^^^^^^^^^^^^^^
+  File "c:\Users\Mehmet\Desktop\Bitirme projesi 3\Bitirme projesi\app.py", line 16, in <module>
+    import werkzeug.utils
+ModuleNotFoundError: No module named 'werkzeug'
+
+[00:54:46] ALERT: Course Scheduler could not start.
+
+Traceback (most recent call last):
+  File "c:\Users\Mehmet\Desktop\Bitirme projesi 3\Bitirme projesi\launcher.py", line 45, in _start_flask
+    from app import app  # noqa: PLC0415
+    ^^^^^^^^^^^^^^^^^^^
+  File "c:\Users\Mehmet\Desktop\Bitirme projesi 3\Bitirme projesi\app.py", line 16, in <module>
+    import werkzeug.utils
+ModuleNotFoundError: No module named 'werkzeug'
+
+
+See launcher.log for details.
+[20:58:34] === Launcher started ===
+[20:58:34] Using port 65254
+[20:58:35] Flask starting on port 65254
+[20:58:35] Server is ready
+[20:58:35] Opening window at http://127.0.0.1:65254/
+[21:14:40] Window closed — exiting
+[21:14:49] === Launcher başladı ===
+[21:14:49] Python: /usr/local/bin/python3  (3.12.7 (v3.12.7:0b05ead877f, Sep 30 2024, 23:18:00) [Clang 13.0.0 (clang-1300.0.29.30)])
+[21:14:49] Port: 65400
+[21:14:50] Flask port 65400'de başlıyor
+[21:14:50] Sunucu hazır
+[21:14:50] Pencere açılıyor: http://127.0.0.1:65400/
+[21:26:03] Pencere kapatıldı — çıkılıyor
+[21:26:06] === Launcher başladı ===
+[21:26:06] Python: /usr/local/bin/python3  (3.12.7 (v3.12.7:0b05ead877f, Sep 30 2024, 23:18:00) [Clang 13.0.0 (clang-1300.0.29.30)])
+[21:26:06] Port: 65515
+[21:26:07] Flask port 65515'de başlıyor
+[21:26:07] Sunucu hazır
+[21:26:07] Pencere açılıyor: http://127.0.0.1:65515/
+[19:59:58] Pencere kapatıldı — çıkılıyor
+[20:04:11] === Launcher başladı ===
+[20:04:11] Python: /usr/local/bin/python3  (3.12.7 (v3.12.7:0b05ead877f, Sep 30 2024, 23:18:00) [Clang 13.0.0 (clang-1300.0.29.30)])
+[20:04:11] Port: 50789
+[20:04:12] Flask port 50789'de başlıyor
+[20:04:12] Sunucu hazır
+[20:04:12] Pencere açılıyor: http://127.0.0.1:50789/
+[20:07:45] Pencere kapatıldı — çıkılıyor
+[20:07:51] === Launcher başladı ===
+[20:07:51] Python: /usr/local/bin/python3  (3.12.7 (v3.12.7:0b05ead877f, Sep 30 2024, 23:18:00) [Clang 13.0.0 (clang-1300.0.29.30)])
+[20:07:51] Port: 50826
+[20:07:52] Flask port 50826'de başlıyor
+[20:07:52] Sunucu hazır
+[20:07:52] Pencere açılıyor: http://127.0.0.1:50826/
+[20:18:43] Pencere kapatıldı — çıkılıyor
+[20:18:52] === Launcher başladı ===
+[20:18:52] Python: /usr/local/bin/python3  (3.12.7 (v3.12.7:0b05ead877f, Sep 30 2024, 23:18:00) [Clang 13.0.0 (clang-1300.0.29.30)])
+[20:18:52] Port: 50917
+[20:18:55] Flask port 50917'de başlıyor
+[20:18:55] Sunucu hazır
+[20:18:55] Pencere açılıyor: http://127.0.0.1:50917/
+[20:26:45] Pencere kapatıldı — çıkılıyor
+[20:26:47] === Launcher başladı ===
+[20:26:47] Python: /usr/local/bin/python3  (3.12.7 (v3.12.7:0b05ead877f, Sep 30 2024, 23:18:00) [Clang 13.0.0 (clang-1300.0.29.30)])
+[20:26:47] Port: 51129
+[20:26:48] Flask port 51129'de başlıyor
+[20:26:48] Sunucu hazır
+[20:26:48] Pencere açılıyor: http://127.0.0.1:51129/
+[20:26:56] Pencere kapatıldı — çıkılıyor

@@ -1,0 +1,12 @@
+flask>=3.0
+werkzeug>=3.0
+pandas>=2.0
+numpy>=1.24
+scipy>=1.11
+openpyxl>=3.1
+reportlab>=4.0
+pywebview>=4.4
+# macOS native WebKit backend (pywebview için gerekli)
+pyobjc-core>=9.0; sys_platform == "darwin"
+pyobjc-framework-Cocoa>=9.0; sys_platform == "darwin"
+pyobjc-framework-WebKit>=9.0; sys_platform == "darwin"
